@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="FLS-Connect: a concept prototype of a fracture-to-therapy tracker for AI-flagged vertebral fractures. Mock data only.">
+<title>FLS-Connect · Fracture-to-Therapy Tracker</title>
+<style>
+  :root{
+    --teal:#0B4F4A;
+    --teal-700:#0E645C;
+    --teal-100:#E7F2F0;
+    --teal-200:#BBDAD6;
+    --line:#DCE5E3;
+    --ink:#101A19;
+    --muted:#586462;
+    --amber-bg:#FFF4DE;
+    --amber-line:#C2740A;
+    --amber-ink:#6F3E00;
+    --maxw:880px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:#fff;color:var(--ink);
+    font-family:"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,system-ui,-apple-system,sans-serif;
+    font-size:16px;line-height:1.5;
+    -webkit-text-size-adjust:100%;
+  }
+  h1,h2,h3{margin:0;line-height:1.25}
+  p{margin:0}
+
+  /* app bar */
+  .appbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+  .appbar-in{max-width:var(--maxw);margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .mark{
+    width:38px;height:38px;border-radius:9px;background:var(--teal);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-size:12px;letter-spacing:.4px;flex:0 0 auto;
+  }
+  .brand h1{font-size:17px;letter-spacing:.2px}
+  .tagline{font-size:12px;color:var(--muted);margin-top:1px}
+  .langbtn{
+    margin-inline-start:auto;flex:0 0 auto;min-height:44px;padding:0 15px;border-radius:999px;
+    border:1.5px solid var(--teal);background:#fff;color:var(--teal);
+    font-weight:800;font-size:14px;font-family:inherit;cursor:pointer
+  }
+  .langbtn:focus-visible{outline:3px solid var(--teal-200);outline-offset:2px}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:14px 16px 8px;display:grid;gap:14px}
+
+  /* summary */
+  .summary{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pill{font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#F8FBFA}
+  .pill b{color:var(--ink)}
+
+  /* chips */
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:800;border:1px solid transparent;white-space:nowrap}
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .chip-ontrack{background:var(--teal-100);color:var(--teal);border-color:var(--teal-200)}
+  .chip-overdue{background:var(--amber-bg);color:var(--amber-ink);border-color:#E7B96A}
+  .chip-completed{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .chip-completed::before{background:#fff}
+
+  /* worklist cards */
+  .cards{display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:720px){ .cards{grid-template-columns:1fr 1fr} }
+
+  .card{
+    display:block;width:100%;text-align:start;font:inherit;color:inherit;cursor:pointer;
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;
+    box-shadow:0 1px 2px rgba(16,26,25,.04);transition:border-color .12s,box-shadow .12s;
+  }
+  .card:hover{border-color:var(--teal-200)}
+  .card:focus-visible{outline:3px solid var(--teal-200);outline-offset:2px}
+  .card-top{display:flex;align-items:center;gap:10px}
+  .pid{font-size:20px;font-weight:800;letter-spacing:.3px}
+  .card-top .chip{margin-inline-start:auto}
+  .meta{font-size:13.5px;color:var(--muted);margin-top:2px}
+
+  .mini{display:flex;gap:4px;margin:11px 0 6px}
+  .mini i{height:5px;flex:1;border-radius:3px;background:#E6ECEB}
+  .mini i.on{background:var(--teal)}
+  .mini i.cur{background:#9DC6C1}
+
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0 0}
+  .facts dt{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .facts dd{margin:1px 0 0;font-size:14px;font-weight:600}
+  .facts .wide{grid-column:1 / -1}
+
+  .next{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+  .next.next-primary{margin-top:10px;padding-top:0;border-top:0}
+  .next-label{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:700;flex:0 0 100%}
+  .next-val{font-size:15px;font-weight:800}
+  .next-primary .next-val{font-size:16px}
+  .due{font-size:13px;color:var(--muted);font-weight:600}
+  .due.late{color:var(--amber-ink);font-weight:800}
+
+  /* detail */
+  .back{
+    justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;
+    padding:0 14px 0 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;
+    color:var(--teal);font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer
+  }
+  .back:focus-visible{outline:3px solid var(--teal-200);outline-offset:2px}
+  .back .ar{display:none}
+  html[dir="rtl"] .back .ar{display:inline}
+  html[dir="rtl"] .back .en{display:none}
+
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .panel h2{font-size:17px}
+  .panel h3{font-size:15px;margin-bottom:10px}
+  .sub{font-size:13px;color:var(--muted);margin-top:3px}
+
+  .head-flag{font-size:13px;color:var(--muted);margin-top:6px}
+  .head-flag .late{color:var(--amber-ink);font-weight:800}
+
+  /* progress */
+  .progress{list-style:none;display:flex;margin:2px 0 0;padding:4px 0 0}
+  .progress li{flex:1;min-width:0;position:relative;text-align:center}
+  .progress li:not(:last-child)::after{
+    content:"";position:absolute;top:16px;inset-inline-start:50%;width:100%;height:3px;background:#E1E8E7;z-index:0
+  }
+  .progress li.done:not(:last-child)::after{background:var(--teal)}
+  .dot{
+    position:relative;z-index:1;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    margin:0 auto;font-weight:800;font-size:13px;background:#fff;border:2px solid #D6E0DF;color:var(--muted)
+  }
+  .done .dot{background:var(--teal);border-color:var(--teal);color:#fff}
+  .current .dot{border-color:var(--teal);color:var(--teal);box-shadow:0 0 0 4px var(--teal-100)}
+  .lbl{display:block;font-size:10.5px;line-height:1.25;margin-top:6px;color:var(--muted);font-weight:700;overflow-wrap:anywhere;hyphens:auto}
+  .current .lbl{color:var(--teal);font-weight:800}
+  @media (max-width:420px){
+    .lbl{font-size:9.5px;line-height:1.2}
+    .dot{width:30px;height:30px;font-size:11px}
+    .progress li:not(:last-child)::after{top:14px}
+  }
+
+  /* action areas */
+  .action-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px}
+  .action-title{font-weight:800;font-size:15.5px}
+  .action-sub{font-size:13.5px;color:var(--muted)}
+
+  .btn{
+    width:100%;min-height:50px;border-radius:11px;font-family:inherit;font-size:16px;font-weight:800;
+    border:1.5px solid transparent;cursor:pointer;padding:0 16px
+  }
+  .btn + .btn{margin-top:10px}
+  .btn-primary{background:var(--teal);color:#fff}
+  .btn-primary:hover{background:var(--teal-700)}
+  .btn-secondary{background:#fff;color:var(--teal);border-color:var(--teal)}
+  .btn:focus-visible{outline:3px solid var(--teal-200);outline-offset:2px}
+
+  .fields{display:grid;gap:12px;grid-template-columns:1fr;margin:12px 0}
+  @media (min-width:620px){ .fields{grid-template-columns:1fr 1fr} }
+  .field{display:block}
+  .field span{display:block;font-size:13px;font-weight:800;margin-bottom:5px}
+  .field input,.field select{
+    width:100%;min-height:48px;border:1.5px solid #C9D5D3;border-radius:10px;background:#fff;
+    font:inherit;font-size:16px;color:var(--ink);padding:0 12px
+  }
+  .field input:focus,.field select:focus{outline:3px solid var(--teal-200);border-color:var(--teal)}
+
+  .score{
+    border:1.5px dashed var(--teal);border-radius:10px;padding:12px;background:var(--teal-100);
+    color:var(--teal);font-weight:800;font-size:15px;margin:0 0 12px
+  }
+  .score small{display:block;font-weight:600;font-size:12.5px;color:#2A5E59;margin-top:3px}
+
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .note.safety{background:#FFFBF3;border:1px solid #EAD7B4;border-radius:9px;padding:9px 11px;color:#5C3A00;font-weight:600}
+
+  dl.rec{display:grid;grid-template-columns:1fr;gap:9px;margin:8px 0 0}
+  @media (min-width:560px){ dl.rec{grid-template-columns:1fr 1fr} }
+  dl.rec dt{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  dl.rec dd{margin:1px 0 0;font-size:15px;font-weight:600}
+
+  /* timeline */
+  ul.tl{list-style:none;margin:0;padding:0}
+  ul.tl li{position:relative;padding-inline-start:26px;padding-bottom:14px}
+  ul.tl li:last-child{padding-bottom:0}
+  ul.tl li::before{content:"";position:absolute;inset-inline-start:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--teal)}
+  ul.tl li::after{content:"";position:absolute;inset-inline-start:8px;top:16px;bottom:0;width:1px;background:var(--line)}
+  ul.tl li:last-child::after{display:none}
+  .tl-d{font-size:12.5px;color:var(--muted);font-weight:700}
+  .tl-n{font-size:14.5px;margin-top:1px}
+  .tl-s{font-size:12px;color:var(--teal);font-weight:800;margin-top:2px}
+
+  /* about */
+  details.panel{padding:0;overflow:hidden}
+  details.panel summary{
+    list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;
+    padding:0 14px;font-weight:800;font-size:16px
+  }
+  details.panel summary::-webkit-details-marker{display:none}
+  details.panel summary .chev{
+    margin-inline-start:auto;color:var(--teal);font-size:18px;transition:transform .15s;font-weight:800
+  }
+  details[open] summary .chev{transform:rotate(90deg)}
+  details.panel summary:focus-visible{outline:3px solid var(--teal-200);outline-offset:-3px}
+  .about-body{padding:0 14px 14px;display:grid;gap:10px}
+
+  .disclaimer{
+    background:var(--amber-bg);border:1px solid #E7B96A;border-radius:10px;padding:12px;
+    font-size:13.5px;line-height:1.5;color:#4A3000;font-weight:700
+  }
+  .figs{background:#F6F9F8;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13.5px}
+  .figs b{color:var(--teal)}
+
+  /* toast */
+  .toast{
+    position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;
+    max-width:520px;margin:0 auto;background:var(--teal);color:#fff;border-radius:12px;
+    padding:13px 16px;font-weight:700;font-size:14.5px;box-shadow:0 8px 24px rgba(11,79,74,.28);
+    display:flex;align-items:center;gap:10px
+  }
+  .toast::before{content:"✓";font-weight:900}
+
+  footer{
+    max-width:var(--maxw);margin:0 auto;padding:18px 16px calc(26px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);margin-top:8px;text-align:center;font-size:12.5px;color:var(--muted)
+  }
+  footer .fl{margin-top:6px;font-size:11.5px;color:#7A8785}
+
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important} }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">FLS</div>
+      <div>
+        <h1>FLS-Connect</h1>
+        <div class="tagline" id="tagline">Fracture-to-Therapy Tracker</div>
+      </div>
+    </div>
+    <button class="langbtn" id="langBtn" type="button" aria-label="Switch to Arabic">العربية</button>
+  </div>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<footer>
+  <div id="footAuthor">Concept prototype by Omar Khaled Hindawy Dolat, E-JUST, 2026.</div>
+  <div class="fl" id="footNote">Mock data only · no data is stored, transmitted, or shared · not for clinical use</div>
+</footer>
+
+<noscript>
+  <div style="padding:16px;font-family:sans-serif">This prototype needs JavaScript enabled.</div>
+</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------ *
+   * dates — everything is relative to the day the page is opened
+   * ------------------------------------------------------------------ */
+  var MS = 86400000;
+  var startOfDay = function (d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  var TODAY = startOfDay(new Date());
+  var day = function (n) { return new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + n); };
+  var addDays = function (d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+  var daysPast = function (d) { return Math.round((TODAY - startOfDay(d)) / MS); }; // + = in the past
+  var iso = function (d) {
+    var x = startOfDay(d);
+    return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+  };
+  var parseISO = function (s) {
+    var p = String(s || "").split("-").map(Number);
+    if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return null;
+    return new Date(p[0], p[1] - 1, p[2]);
+  };
+
+  /* ------------------------------------------------------------------ *
+   * text
+   * ------------------------------------------------------------------ */
+  var STR = {
+    en: {
+      tagline: "Fracture-to-Therapy Tracker",
+      worklist: "Worklist",
+      worklistSub: "Four mock patients on the AI-flag to treatment pathway.",
+      mockPillA: "Mock data",
+      mockPillB: "prototype",
+      onTrackCount: "on track",
+      overdueCount: "overdue",
+      completedCount: "completed",
+      statusOntrack: "On track",
+      statusOverdue: "Overdue",
+      statusCompleted: "Completed",
+      flagDate: "Flag date",
+      currentStep: "Current step",
+      nextAction: "Next action",
+      stepOf: "of 5",
+      dueToday: "Due today",
+      dueIn: "Due in",
+      overdueBy: "overdue",
+      days: "days",
+      flaggedAgo: "Flagged",
+      daysAgo: "days ago",
+      detail: "Patient detail",
+      back: "Worklist",
+      pathway: "Pathway progress",
+      action: "Next action",
+      recorded: "Recorded details",
+      timeline: "Timeline",
+      timelineEmpty: "No events recorded yet.",
+      step_flag: "Radiology flag received",
+      step_dxa: "DXA referral ordered",
+      step_frax: "FRAX risk assessment",
+      step_treat: "Treatment initiated",
+      step_follow: "Adherence follow-up",
+      s_flag: "Flag",
+      s_dxa: "DXA",
+      s_frax: "FRAX",
+      s_treat: "Treatment",
+      s_follow: "Follow-up",
+      act_ack: "Acknowledge flag",
+      act_markDxa: "Order DXA",
+      act_saveFrax: "Enter FRAX inputs",
+      act_treat: "Record treatment start",
+      act_contact: "Log follow-up contact",
+      act_complete: "Mark pathway complete",
+      why_ack: "Acknowledging the flag opens the pathway so the patient is not missed.",
+      why_dxa: "DXA confirms bone density before treatment decisions.",
+      why_frax: "Recording FRAX inputs documents risk factors for clinician review.",
+      why_treat: "Recording the start date supports follow-up and adherence tracking.",
+      why_contact: "Logging contact confirms whether the patient remains on the plan.",
+      ackSub: "The AI flag has been received. Open the pathway and order the DXA referral.",
+      dxaSub: "Order the DXA referral to confirm bone density before risk assessment.",
+      fraxSub: "Record the inputs used for the risk assessment. No score is calculated here.",
+      treatSub: "Enter the treatment start exactly as recorded by the treating clinician.",
+      contactSub: "Record the last contact and set the next follow-up date.",
+      completeSub: "All five steps are recorded for this pathway.",
+      fraxTitle: "FRAX inputs",
+      age: "Age",
+      weight: "Weight (kg)",
+      height: "Height (cm)",
+      priorFrac: "Prior fragility fracture",
+      smoking: "Current smoking",
+      steroids: "Glucocorticoid use",
+      yes: "Yes",
+      no: "No",
+      years: "years",
+      scorePending: "Score: pending clinician review",
+      scoreNote: "This prototype does not calculate a FRAX score and gives no treatment threshold.",
+      treatTitle: "Treatment record",
+      drug: "Drug name (free text)",
+      drugPh: "Type the drug name exactly as prescribed",
+      startDate: "Start date",
+      drugSafety: "No drug is recommended by this prototype. The field is free text so the clinician's own decision is recorded, not suggested.",
+      adhereTitle: "Adherence follow-up",
+      lastContact: "Last contact",
+      nextDue: "Next due",
+      status: "Status",
+      dxaDate: "DXA ordered",
+      flaggedOn: "Flagged on",
+      aboutTitle: "About this prototype",
+      aboutBody: "FLS-Connect is a concept prototype showing how an AI-flagged vertebral fracture on a routine CT can be tracked through a clinical pathway: radiology flag, DXA referral, FRAX assessment, treatment initiation, and adherence follow-up. It illustrates a worklist run by a clinical pharmacist or fracture liaison nurse. All data is hard-coded mock data; nothing is calculated, stored, or transmitted.",
+      disclaimer: "Prototype for demonstration only. Mock data. Not for clinical use. Clinical decision rules, including FRAX thresholds and treatment eligibility, must be defined and validated by a qualified clinician before any real use.",
+      figsLabel: "Figures from the underlying studies",
+      figs: "83.5% of AI-flagged true fractures absent from reports; 78 of 538 flagged patients referred for DXA, 25 diagnosed.",
+      resetNote: "Reloading the page resets the demo to its seeded state.",
+      saved: "Saved",
+      footerAuthor: "Concept prototype by Omar Khaled Hindawy Dolat, E-JUST, 2026.",
+      footerNote: "Mock data only · no data is stored, transmitted, or shared · not for clinical use",
+      female: "Female",
+      male: "Male",
+      patient: "Patient",
+      pathwayComplete: "Pathway complete",
+      noDue: "No action due"
+    },
+    ar: {
+      tagline: "متتبع مسار الكسر إلى العلاج",
+      worklist: "قائمة العمل",
+      worklistSub: "أربعة مرضى وهميين على مسار الإشارة إلى العلاج.",
+      mockPillA: "بيانات وهمية",
+      mockPillB: "نموذج تصوري",
+      onTrackCount: "في المسار",
+      overdueCount: "متأخر",
+      completedCount: "مكتمل",
+      statusOntrack: "في المسار",
+      statusOverdue: "متأخر",
+      statusCompleted: "مكتمل",
+      flagDate: "تاريخ الإشارة",
+      currentStep: "الخطوة الحالية",
+      nextAction: "الإجراء التالي",
+      stepOf: "من 5",
+      dueToday: "مستحق اليوم",
+      dueIn: "مستحق خلال",
+      overdueBy: "متأخر بـ",
+      days: "يوم",
+      flaggedAgo: "أُشير إليه قبل",
+      daysAgo: "يوم",
+      detail: "بيانات المريض",
+      back: "قائمة العمل",
+      pathway: "تقدم المسار",
+      action: "الإجراء التالي",
+      recorded: "البيانات المسجّلة",
+      timeline: "السجل الزمني",
+      timelineEmpty: "لا توجد أحداث مسجّلة بعد.",
+      step_flag: "استلام إشارة الأشعة",
+      step_dxa: "طلب تحويل لقياس كثافة العظام (DXA)",
+      step_frax: "تقييم مخاطر FRAX",
+      step_treat: "بدء العلاج",
+      step_follow: "متابعة الالتزام بالعلاج",
+      s_flag: "إشارة",
+      s_dxa: "DXA",
+      s_frax: "FRAX",
+      s_treat: "علاج",
+      s_follow: "متابعة",
+      act_ack: "تأكيد الإشارة",
+      act_markDxa: "طلب فحص DXA",
+      act_saveFrax: "إدخال مدخلات FRAX",
+      act_treat: "تسجيل بدء العلاج",
+      act_contact: "تسجيل متابعة",
+      act_complete: "إنهاء المسار",
+      why_ack: "تأكيد الإشارة يفتح المسار حتى لا يُغفل المريض.",
+      why_dxa: "فحص DXA يؤكد كثافة العظام قبل قرارات العلاج.",
+      why_frax: "تسجيل مدخلات FRAX يوثّق عوامل الخطر لمراجعة الطبيب.",
+      why_treat: "تسجيل تاريخ البدء يدعم المتابعة وتتبع الالتزام.",
+      why_contact: "تسجيل التواصل يؤكد ما إذا كان المريض ما زال على الخطة.",
+      ackSub: "تم استلام إشارة الذكاء الاصطناعي. افتح المسار واطلب تحويل DXA.",
+      dxaSub: "اطلب تحويل DXA لتأكيد كثافة العظام قبل تقييم المخاطر.",
+      fraxSub: "سجّل المدخلات المستخدمة في تقييم المخاطر. لا تُحسب أي نتيجة هنا.",
+      treatSub: "أدخل بدء العلاج كما سجّله الطبيب المعالج.",
+      contactSub: "سجّل آخر تواصل وحدّد موعد المتابعة التالي.",
+      completeSub: "تم تسجيل الخطوات الخمس بالكامل لهذا المسار.",
+      fraxTitle: "مدخلات FRAX",
+      age: "العمر",
+      weight: "الوزن (كجم)",
+      height: "الطول (سم)",
+      priorFrac: "كسر هشاشة سابق",
+      smoking: "تدخين حالي",
+      steroids: "استخدام الكورتيزون",
+      yes: "نعم",
+      no: "لا",
+      years: "سنة",
+      scorePending: "النتيجة: بانتظار مراجعة الطبيب",
+      scoreNote: "لا يحسب هذا النموذج نتيجة FRAX ولا يحدد أي عتبة للعلاج.",
+      treatTitle: "سجل العلاج",
+      drug: "اسم الدواء (إدخال حر)",
+      drugPh: "اكتب اسم الدواء كما وُصف تمامًا",
+      startDate: "تاريخ البدء",
+      drugSafety: "لا يوصي هذا النموذج بأي دواء. الحقل إدخال حر لتسجيل قرار الطبيب نفسه، وليس اقتراحًا.",
+      adhereTitle: "متابعة الالتزام",
+      lastContact: "آخر تواصل",
+      nextDue: "الاستحقاق التالي",
+      status: "الحالة",
+      dxaDate: "تاريخ طلب DXA",
+      flaggedOn: "تاريخ الإشارة",
+      aboutTitle: "عن هذا النموذج",
+      aboutBody: "FLS-Connect نموذج تصوري يوضح كيف يمكن تتبع كسر فقري أشار إليه الذكاء الاصطناعي في أشعة مقطعية روتينية عبر مسار سريري: إشارة الأشعة، ثم تحويل DXA، ثم تقييم FRAX، ثم بدء العلاج، ثم متابعة الالتزام. يعرض قائمة عمل يديرها صيدلي سريري أو ممرض اتصال الكسور. جميع البيانات وهمية وثابتة، ولا يُجرى أي حساب أو تخزين أو إرسال.",
+      disclaimer: "نموذج أولي للعرض فقط. بيانات وهمية. غير مخصص للاستخدام السريري. يجب أن يحدد طبيب مؤهل قواعد القرار السريري، بما في ذلك عتبات FRAX وأهلية العلاج، ويتحقق من صلاحيتها قبل أي استخدام حقيقي.",
+      figsLabel: "أرقام من الدراسات المرجعية",
+      figs: "83.5% من الكسور الحقيقية التي أشار إليها الذكاء الاصطناعي كانت غائبة عن التقارير؛ 78 من 538 مريضًا تمت إحالتهم لقياس DXA، و25 تم تشخيصهم.",
+      resetNote: "إعادة تحميل الصفحة تعيد النموذج إلى حالته الأولية.",
+      saved: "تم الحفظ",
+      footerAuthor: "نموذج تصوري من إعداد عمر خالد هنداوي دولات، E-JUST، 2026.",
+      footerNote: "بيانات وهمية فقط · لا يتم تخزين أي بيانات أو إرسالها أو مشاركتها · غير مخصص للاستخدام السريري",
+      female: "أنثى",
+      male: "ذكر",
+      patient: "مريض",
+      pathwayComplete: "المسار مكتمل",
+      noDue: "لا يوجد إجراء مستحق"
+    }
+  };
+
+  var state = { lang: "en", view: "list", id: null, toast: null };
+  var t = function (k) { return STR[state.lang][k]; };
+  var bi = function (v) { return (v && typeof v === "object") ? (v[state.lang] || v.en) : v; };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var fmtDate = function (d) {
+    try {
+      return new Intl.DateTimeFormat(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB",
+        { day: "2-digit", month: "short", year: "numeric" }).format(d);
+    } catch (e) { return iso(d); }
+  };
+
+  /* ------------------------------------------------------------------ *
+   * mock data — 4 patients, nothing loaded or sent anywhere
+   * ------------------------------------------------------------------ */
+  var NOTE = {
+    flag: { en: "AI flag received: possible vertebral compression fracture on routine CT.", ar: "تم استلام إشارة الذكاء الاصطناعي: كسر انضغاطي فقري محتمل في أشعة مقطعية روتينية." },
+    ack: { en: "Flag acknowledged; pathway opened.", ar: "تم تأكيد الإشارة وفتح المسار." },
+    dxa: { en: "DXA referral ordered.", ar: "تم طلب تحويل DXA." },
+    frax: { en: "FRAX inputs recorded. Score pending clinician review.", ar: "تم تسجيل مدخلات FRAX. النتيجة بانتظار مراجعة الطبيب." },
+    treat: { en: "Treatment start recorded from the clinician entry.", ar: "تم تسجيل بدء العلاج من إدخال الطبيب." },
+    follow: { en: "Adherence follow-up contact logged.", ar: "تم تسجيل متابعة الالتزام بالعلاج." },
+    complete: { en: "Pathway completed.", ar: "تم إنهاء المسار." }
+  };
+
+  function seed() {
+    return [
+      {
+        id: "P-001", age: 74, sex: "F", flagDate: day(-5),
+        stage: 1, due: day(3),
+        dxaOrdered: null, frax: null, treatment: null, adherence: null,
+        timeline: [{ date: day(-5), step: 0, note: NOTE.flag }]
+      },
+      {
+        id: "P-002", age: 68, sex: "F", flagDate: day(-41),
+        stage: 2, due: day(-17),
+        dxaOrdered: day(-23), frax: null, treatment: null, adherence: null,
+        timeline: [
+          { date: day(-41), step: 0, note: NOTE.flag },
+          { date: day(-23), step: 1, note: NOTE.dxa }
+        ]
+      },
+      {
+        id: "P-003", age: 81, sex: "M", flagDate: day(-58),
+        stage: 3, due: day(-21),
+        dxaOrdered: day(-44),
+        frax: { age: 81, weight: 68, height: 170, priorFrac: "yes", smoking: "no", steroids: "no" },
+        treatment: null, adherence: null,
+        timeline: [
+          { date: day(-58), step: 0, note: NOTE.flag },
+          { date: day(-44), step: 1, note: NOTE.dxa },
+          { date: day(-38), step: 2, note: NOTE.frax }
+        ]
+      },
+      {
+        id: "P-004", age: 66, sex: "F", flagDate: day(-96),
+        stage: 5, due: null,
+        dxaOrdered: day(-92),
+        frax: { age: 66, weight: 74, height: 160, priorFrac: "yes", smoking: "no", steroids: "no" },
+        treatment: { drug: "Recorded by clinician (mock entry)", start: day(-80) },
+        adherence: { last: day(-10), next: day(80) },
+        timeline: [
+          { date: day(-96), step: 0, note: NOTE.flag },
+          { date: day(-92), step: 1, note: NOTE.dxa },
+          { date: day(-88), step: 2, note: NOTE.frax },
+          { date: day(-80), step: 3, note: NOTE.treat },
+          { date: day(-10), step: 4, note: NOTE.follow }
+        ]
+      }
+    ];
+  }
+
+  var STEP_KEYS = ["flag", "dxa", "frax", "treat", "follow"];
+
+  /* ------------------------------------------------------------------ *
+   * state helpers
+   * ------------------------------------------------------------------ */
+  function current() {
+    for (var i = 0; i < state.patients.length; i++) {
+      if (state.patients[i].id === state.id) return state.patients[i];
+    }
+    return null;
+  }
+  function overdueDays(p) {
+    if (p.stage >= 5 || !p.due) return 0;
+    return Math.max(0, daysPast(p.due));
+  }
+  function statusKey(p) {
+    if (p.stage >= 5) return "completed";
+    return overdueDays(p) > 14 ? "overdue" : "ontrack";
+  }
+  function statusChip(p) {
+    var k = statusKey(p);
+    var label = k === "overdue" ? t("statusOverdue") : (k === "completed" ? t("statusCompleted") : t("statusOntrack"));
+    return '<span class="chip chip-' + k + '">' + label + "</span>";
+  }
+  function dueText(p) {
+    if (p.stage >= 5 || !p.due) return { txt: t("noDue"), late: false };
+    var n = daysPast(p.due);
+    if (n > 0) return { txt: t("overdueBy") + " " + n + " " + t("days"), late: true };
+    if (n === 0) return { txt: t("dueToday"), late: false };
+    return { txt: t("dueIn") + " " + Math.abs(n) + " " + t("days"), late: false };
+  }
+  function ageSex(p) {
+    return p.age + " · " + (p.sex === "F" ? t("female") : t("male"));
+  }
+
+  /* ------------------------------------------------------------------ *
+   * worklist
+   * ------------------------------------------------------------------ */
+  function mini(p) {
+    var out = "";
+    for (var i = 0; i < 5; i++) {
+      var cls = i < p.stage ? "on" : (i === p.stage ? "cur" : "");
+      out += '<i class="' + cls + '"></i>';
+    }
+    return '<div class="mini" aria-hidden="true">' + out + "</div>";
+  }
+
+  function cardHTML(p) {
+    var st = statusKey(p);
+    var due = dueText(p);
+    var stepName = t("step_" + STEP_KEYS[Math.min(p.stage, 4)]);
+    var nextLabel = p.stage >= 5 ? t("pathwayComplete") : t("act_" + ACTION[p.stage]);
+    return '' +
+      '<button class="card" data-action="open" data-id="' + p.id + '" ' +
+        'aria-label="' + esc(p.id + " · " + ageSex(p) + " · " + nextLabel + " · " + due.txt) + '">' +
+        '<div class="card-top"><span class="pid">' + p.id + "</span>" + statusChip(p) + "</div>" +
+        '<div class="next next-primary">' +
+          '<span class="next-val">' + esc(nextLabel) + "</span>" +
+          '<span class="due' + (due.late ? " late" : "") + '">' + esc(due.txt) + "</span>" +
+        "</div>" +
+        '<div class="meta">' + ageSex(p) + "</div>" +
+        mini(p) +
+        '<dl class="facts">' +
+          "<div><dt>" + t("flagDate") + "</dt><dd>" + fmtDate(p.flagDate) + "</dd></div>" +
+          "<div><dt>" + t("currentStep") + "</dt><dd>" + (Math.min(p.stage + 1, 5)) + " " + t("stepOf") + " · " + esc(stepName) + "</dd></div>" +
+        "</dl>" +
+      "</button>";
+  }
+
+  function listHTML() {
+    var ps = state.patients;
+    var c = { on: 0, over: 0, done: 0 };
+    ps.forEach(function (p) {
+      var k = statusKey(p);
+      if (k === "overdue") c.over++; else if (k === "completed") c.done++; else c.on++;
+    });
+
+    return '' +
+      '<section aria-labelledby="wlTitle">' +
+        '<h2 id="wlTitle" style="font-size:20px">' + t("worklist") + "</h2>" +
+        '<p class="sub">' + t("worklistSub") + "</p>" +
+        '<div class="summary" style="margin-top:10px">' +
+          '<span class="pill">' + t("mockPillA") + " · " + t("mockPillB") + "</span>" +
+          '<span class="pill"><b>' + c.on + "</b> " + t("onTrackCount") + "</span>" +
+          '<span class="pill"><b>' + c.over + "</b> " + t("overdueCount") + "</span>" +
+          '<span class="pill"><b>' + c.done + "</b> " + t("completedCount") + "</span>" +
+        "</div>" +
+      "</section>" +
+      '<section class="cards" aria-label="' + t("worklist") + '">' +
+        ps.map(cardHTML).join("") +
+      "</section>" +
+      aboutHTML();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * detail
+   * ------------------------------------------------------------------ */
+  var ACTION = {
+    0: "ack", 1: "markDxa", 2: "saveFrax", 3: "treat", 4: "contact", 5: null
+  };
+
+  function progressHTML(p) {
+    var html = '<ol class="progress" aria-label="' + t("pathway") + '">';
+    for (var i = 0; i < 5; i++) {
+      var cls = i < p.stage ? "done" : (i === p.stage ? "current" : "pending");
+      if (cls === "current" && overdueDays(p) > 14) cls += " is-late";
+      var label = t("s_" + STEP_KEYS[i]);
+      html += '<li class="' + cls + '"' + (cls.indexOf("current") === 0 ? ' aria-current="step"' : "") + ">" +
+        '<span class="dot">' + (i < p.stage ? "✓" : (i + 1)) + "</span>" +
+        '<span class="lbl">' + label + "</span>" +
+        "</li>";
+    }
+    return html + "</ol>";
+  }
+
+  function fieldsHTML(p) {
+    var f = p.frax || {};
+    var v = function (k, d) { return f[k] == null ? d : f[k]; };
+    var opt = function (cur) {
+      return '<option value="yes"' + (cur === "yes" ? " selected" : "") + ">" + t("yes") + "</option>" +
+             '<option value="no"' + (cur !== "yes" ? " selected" : "") + ">" + t("no") + "</option>";
+    };
+    return '<div class="fields">' +
+      '<label class="field"><span>' + t("age") + "</span>" +
+        '<input name="age" type="number" inputmode="numeric" min="40" max="110" value="' + esc(v("age", p.age)) + '" required></label>' +
+      '<label class="field"><span>' + t("weight") + "</span>" +
+        '<input name="weight" type="number" inputmode="decimal" min="30" max="250" value="' + esc(v("weight", "")) + '" placeholder="—" required></label>' +
+      '<label class="field"><span>' + t("height") + "</span>" +
+        '<input name="height" type="number" inputmode="numeric" min="120" max="220" value="' + esc(v("height", "")) + '" placeholder="—" required></label>' +
+      '<label class="field"><span>' + t("priorFrac") + '</span><select name="priorFrac">' + opt(v("priorFrac", "no")) + "</select></label>" +
+      '<label class="field"><span>' + t("smoking") + '</span><select name="smoking">' + opt(v("smoking", "no")) + "</select></label>" +
+      '<label class="field"><span>' + t("steroids") + '</span><select name="steroids">' + opt(v("steroids", "no")) + "</select></label>" +
+      "</div>";
+  }
+
+  function actionHTML(p) {
+    if (p.stage >= 5) {
+      return '<section class="panel">' +
+        '<div class="action-head"><span class="action-title">' + t("pathwayComplete") + "</span></div>" +
+        '<p class="action-sub" style="margin-top:4px">' + t("completeSub") + "</p>" +
+        "</section>";
+    }
+
+    var due = dueText(p);
+    var head = '<div class="action-head"><span class="action-title">' + t("step_" + STEP_KEYS[p.stage]) + "</span></div>";
+
+    if (p.stage === 0) {
+      return '<section class="panel">' + head +
+        '<p class="action-sub">' + t("ackSub") + "</p>" +
+        '<p class="note">' + esc(due.txt) + "</p>" +
+        '<button class="btn btn-primary" data-action="ack" type="button">' + t("act_ack") + "</button>" +
+        '<p class="note why">' + t("why_ack") + "</p>" +
+        "</section>";
+    }
+
+    if (p.stage === 1) {
+      return '<section class="panel">' + head +
+        '<p class="action-sub">' + t("dxaSub") + "</p>" +
+        '<p class="note">' + esc(due.txt) + "</p>" +
+        '<button class="btn btn-primary" data-action="markDxa" type="button">' + t("act_markDxa") + "</button>" +
+        '<p class="note why">' + t("why_dxa") + "</p>" +
+        "</section>";
+    }
+
+    if (p.stage === 2) {
+      return '<section class="panel">' + head +
+        '<p class="action-sub">' + t("fraxSub") + "</p>" +
+        '<form data-form="frax">' +
+          fieldsHTML(p) +
+          '<div class="score">' + t("scorePending") + "<small>" + t("scoreNote") + "</small></div>" +
+          '<button class="btn btn-primary" type="submit">' + t("act_saveFrax") + "</button>" +
+          '<p class="note why">' + t("why_frax") + "</p>" +
+        "</form>" +
+        "</section>";
+    }
+
+    if (p.stage === 3) {
+      var start = p.treatment && p.treatment.start ? p.treatment.start : TODAY;
+      return '<section class="panel">' + head +
+        '<p class="action-sub">' + t("treatSub") + "</p>" +
+        '<form data-form="treat">' +
+          '<div class="fields">' +
+            '<label class="field" style="grid-column:1/-1"><span>' + t("drug") + "</span>" +
+              '<input name="drug" type="text" maxlength="80" value="' + esc(p.treatment ? bi(p.treatment.drug) : "") + '" ' +
+              'placeholder="' + esc(t("drugPh")) + '" autocomplete="off" required></label>' +
+            '<label class="field"><span>' + t("startDate") + "</span>" +
+              '<input name="start" type="date" value="' + iso(start) + '" max="' + iso(TODAY) + '" required></label>' +
+          "</div>" +
+          '<p class="note safety">' + t("drugSafety") + "</p>" +
+          '<button class="btn btn-primary" type="submit" style="margin-top:12px">' + t("act_treat") + "</button>" +
+          '<p class="note why">' + t("why_treat") + "</p>" +
+        "</form>" +
+        "</section>";
+    }
+
+    // stage 4
+    var ad = p.adherence || {};
+    return '<section class="panel">' + head +
+      '<p class="action-sub">' + t("contactSub") + "</p>" +
+      '<form data-form="contact">' +
+        '<div class="fields">' +
+          '<label class="field"><span>' + t("lastContact") + "</span>" +
+            '<input name="last" type="date" value="' + iso(ad.last || TODAY) + '" max="' + iso(TODAY) + '" required></label>' +
+          '<label class="field"><span>' + t("nextDue") + "</span>" +
+            '<input name="next" type="date" value="' + iso(ad.next || day(30)) + '" min="' + iso(TODAY) + '" required></label>' +
+        "</div>" +
+        '<button class="btn btn-primary" type="submit">' + t("act_contact") + "</button>" +
+        '<p class="note why">' + t("why_contact") + "</p>" +
+      "</form>" +
+      '<button class="btn btn-secondary" data-action="complete" type="button">' + t("act_complete") + "</button>" +
+      "</section>";
+  }
+
+  function recordedHTML(p) {
+    var rows = [];
+    if (p.dxaOrdered) {
+      rows.push("<div><dt>" + t("dxaDate") + "</dt><dd>" + fmtDate(p.dxaOrdered) + "</dd></div>");
+    }
+    if (p.frax) {
+      rows.push("<div><dt>" + t("age") + "</dt><dd>" + esc(p.frax.age) + "</dd></div>");
+      rows.push("<div><dt>" + t("weight") + "</dt><dd>" + esc(p.frax.weight) + " kg</dd></div>");
+      rows.push("<div><dt>" + t("height") + "</dt><dd>" + esc(p.frax.height) + " cm</dd></div>");
+      rows.push("<div><dt>" + t("priorFrac") + "</dt><dd>" + (p.frax.priorFrac === "yes" ? t("yes") : t("no")) + "</dd></div>");
+      rows.push("<div><dt>" + t("smoking") + "</dt><dd>" + (p.frax.smoking === "yes" ? t("yes") : t("no")) + "</dd></div>");
+      rows.push("<div><dt>" + t("steroids") + "</dt><dd>" + (p.frax.steroids === "yes" ? t("yes") : t("no")) + "</dd></div>");
+    }
+    if (p.treatment) {
+      rows.push("<div><dt>" + t("drug") + "</dt><dd>" + esc(bi(p.treatment.drug)) + "</dd></div>");
+      rows.push("<div><dt>" + t("startDate") + "</dt><dd>" + fmtDate(p.treatment.start) + "</dd></div>");
+    }
+    if (p.adherence) {
+      rows.push("<div><dt>" + t("lastContact") + "</dt><dd>" + fmtDate(p.adherence.last) + "</dd></div>");
+      rows.push("<div><dt>" + t("nextDue") + "</dt><dd>" + fmtDate(p.adherence.next) + "</dd></div>");
+      rows.push("<div><dt>" + t("status") + "</dt><dd>" + (daysPast(p.adherence.next) > 0 ? t("statusOverdue") : t("statusOntrack")) + "</dd></div>");
+    }
+    if (!rows.length) return "";
+    return '<section class="panel"><h3>' + t("recorded") + '</h3><dl class="rec">' + rows.join("") + "</dl></section>";
+  }
+
+  function timelineHTML(p) {
+    var items = p.timeline.slice().sort(function (a, b) { return b.date - a.date; });
+    var body = items.length ? items.map(function (e) {
+      return "<li>" +
+        '<div class="tl-d">' + fmtDate(e.date) + "</div>" +
+        '<div class="tl-s">' + t("step_" + STEP_KEYS[e.step]) + "</div>" +
+        '<div class="tl-n">' + esc(bi(e.note)) + "</div>" +
+        "</li>";
+    }).join("") : '<li><div class="tl-n">' + t("timelineEmpty") + "</div></li>";
+    return '<section class="panel"><h3>' + t("timeline") + '</h3><ul class="tl">' + body + "</ul></section>";
+  }
+
+  function detailHTML(p) {
+    var due = dueText(p);
+    var lateHead = overdueDays(p) > 14;
+    return '' +
+      '<button class="back" data-action="back" type="button">' +
+        '<span aria-hidden="true">' + (state.lang === "ar" ? "→" : "←") + "</span>" +
+        '<span class="en">' + t("back") + '</span><span class="ar">' + t("back") + "</span>" +
+      "</button>" +
+
+      '<section class="panel">' +
+        '<div class="card-top"><span class="pid">' + p.id + "</span>" + statusChip(p) + "</div>" +
+        '<div class="meta">' + ageSex(p) + "</div>" +
+        '<div class="head-flag">' + t("flaggedOn") + " " + fmtDate(p.flagDate) +
+          " · " + Math.abs(daysPast(p.flagDate)) + " " + t("daysAgo") + "</div>" +
+        '<div class="head-flag' + (lateHead ? " late" : "") + '">' + t("nextAction") + ": " + esc(due.txt) + "</div>" +
+        progressHTML(p) +
+      "</section>" +
+
+      actionHTML(p) +
+      recordedHTML(p) +
+      timelineHTML(p);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * about
+   * ------------------------------------------------------------------ */
+  function aboutHTML() {
+    return '<details class="panel">' +
+      "<summary>" + t("aboutTitle") + '<span class="chev" aria-hidden="true">›</span></summary>' +
+      '<div class="about-body">' +
+        "<p>" + t("aboutBody") + "</p>" +
+        '<div class="disclaimer" lang="en" dir="ltr">' + esc(STR.en.disclaimer) + "</div>" +
+        (state.lang === "ar"
+          ? '<div class="disclaimer" lang="ar" dir="rtl">' + esc(STR.ar.disclaimer) + "</div>"
+          : "") +
+        '<div class="figs"><b>' + t("figsLabel") + "</b><br>" + t("figs") + "</div>" +
+        '<p class="note">' + t("resetNote") + "</p>" +
+      "</div>" +
+    "</details>";
+  }
+
+  /* ------------------------------------------------------------------ *
+   * render
+   * ------------------------------------------------------------------ */
+  var app = document.getElementById("app");
+  var langBtn = document.getElementById("langBtn");
+  var tagline = document.getElementById("tagline");
+  var footAuthor = document.getElementById("footAuthor");
+  var footNote = document.getElementById("footNote");
+  var toastEl = null, toastTimer = null;
+
+  function render() {
+    var html = document.documentElement;
+    html.lang = state.lang;
+    html.dir = state.lang === "ar" ? "rtl" : "ltr";
+    langBtn.textContent = state.lang === "ar" ? "English" : "العربية";
+    langBtn.setAttribute("aria-label", state.lang === "ar" ? "Switch to English" : "Switch to Arabic");
+    tagline.textContent = t("tagline");
+    footAuthor.textContent = t("footerAuthor");
+    footNote.textContent = t("footerNote");
+
+    if (state.view === "detail") {
+      var p = current();
+      if (!p) { state.view = "list"; }
+      else { app.innerHTML = detailHTML(p); return; }
+    }
+    app.innerHTML = listHTML();
+  }
+
+  function toast(msg) {
+    if (toastEl) toastEl.remove();
+    clearTimeout(toastTimer);
+    toastEl = document.createElement("div");
+    toastEl.className = "toast";
+    toastEl.setAttribute("role", "status");
+    toastEl.innerHTML = "<span>" + esc(msg) + "</span>";
+    document.body.appendChild(toastEl);
+    toastTimer = setTimeout(function () {
+      if (toastEl) { toastEl.remove(); toastEl = null; }
+    }, 2400);
+  }
+
+  function push(p, step, note) {
+    p.timeline.push({ date: TODAY, step: step, note: note });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * events
+   * ------------------------------------------------------------------ */
+  langBtn.addEventListener("click", function () {
+    state.lang = state.lang === "en" ? "ar" : "en";
+    render();
+  });
+
+  app.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-action]");
+    if (!el) return;
+    var a = el.getAttribute("data-action");
+
+    if (a === "open") {
+      state.id = el.getAttribute("data-id");
+      state.view = "detail";
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (a === "back") {
+      state.view = "list";
+      state.id = null;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    var p = current();
+    if (!p) return;
+
+    if (a === "ack") {
+      p.stage = 1;
+      p.due = day(7);
+      push(p, 0, NOTE.ack);
+      render(); toast(t("saved"));
+    } else if (a === "markDxa") {
+      p.dxaOrdered = TODAY;
+      p.stage = 2;
+      p.due = day(14);
+      push(p, 1, NOTE.dxa);
+      render(); toast(t("saved"));
+    } else if (a === "complete") {
+      p.stage = 5;
+      p.due = null;
+      push(p, 4, NOTE.complete);
+      render(); toast(t("saved"));
+    }
+  });
+
+  app.addEventListener("submit", function (e) {
+    var form = e.target.closest("[data-form]");
+    if (!form) return;
+    e.preventDefault();
+    var p = current();
+    if (!p) return;
+    var fd = new FormData(form);
+    var kind = form.getAttribute("data-form");
+
+    if (kind === "frax") {
+      p.frax = {
+        age: Number(fd.get("age")) || p.age,
+        weight: Number(fd.get("weight")) || "",
+        height: Number(fd.get("height")) || "",
+        priorFrac: fd.get("priorFrac") === "yes" ? "yes" : "no",
+        smoking: fd.get("smoking") === "yes" ? "yes" : "no",
+        steroids: fd.get("steroids") === "yes" ? "yes" : "no"
+      };
+      p.stage = 3;
+      p.due = day(14);
+      push(p, 2, NOTE.frax);
+      render(); toast(t("saved"));
+      return;
+    }
+
+    if (kind === "treat") {
+      var drug = String(fd.get("drug") || "").trim();
+      var start = parseISO(fd.get("start"));
+      if (!drug || !start) return;
+      p.treatment = { drug: drug.slice(0, 80), start: start };
+      p.stage = 4;
+      p.due = addDays(start, 30);
+      push(p, 3, NOTE.treat);
+      render(); toast(t("saved"));
+      return;
+    }
+
+    if (kind === "contact") {
+      var last = parseISO(fd.get("last"));
+      var next = parseISO(fd.get("next"));
+      if (!last || !next) return;
+      p.adherence = { last: last, next: next };
+      p.due = next;
+      push(p, 4, NOTE.follow);
+      render(); toast(t("saved"));
+    }
+  });
+
+  /* ------------------------------------------------------------------ *
+   * init
+   * ------------------------------------------------------------------ */
+  state.patients = seed();
+  render();
+})();
+</script>
+</body>
+</html>
